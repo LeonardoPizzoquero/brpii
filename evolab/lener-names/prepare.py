@@ -79,6 +79,8 @@ def prepare(data_dir: Path) -> None:
         truth.mkdir(parents=True, exist_ok=True)
         for name in sets:
             for path in sorted(_raw_dir(data_dir, name).glob("*.conll")):
+                if path.stem == name:
+                    continue  # dev.conll, train.conll, test.conll repeat every document of the set
                 text, spans = load(path)
                 stem = f"{name}-{path.stem}"
                 (texts / f"{stem}.txt").write_text(text, encoding="utf-8")

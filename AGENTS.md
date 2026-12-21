@@ -38,6 +38,8 @@ and on macOS with Python 3.13 only.
 | Path | Contents |
 |---|---|
 | `src/brpii/detect.py` | detectors, check digits, context words, overlap resolution, `scan` |
+| `src/brpii/names.py` | person names: where a name starts, which words it takes, what is a place or a thing instead |
+| `evolab/lener-names/` | evolab problem for the name detector, with the results of each round |
 | `src/brpii/lexicon.py` | first names, surnames, particles, context words, place, role and institution words |
 | `src/brpii/redact.py` | `label`, `partial` and `pseudonym` masks, `redact` |
 | `src/brpii/tables.py` | per-cell scanning with the column name as context; CSV in and out |

@@ -31,9 +31,8 @@ from brpii.detect import scan
 from brpii.lexicon import FIRST_NAMES, fold
 
 UNKNOWN_FIRST_NAMES = (
-    "Kauã", "Thalita", "Wanderley", "Josineide", "Creuza", "Valdeci", "Adriel",
-    "Kethlen", "Railson", "Gerlane", "Edvaldo", "Lucivânia", "Deivid", "Maiara",
-    "Cleiton", "Rosilene", "Jailson", "Elisângela", "Uelinton", "Keila",
+    "Kauã", "Josineide", "Creuza", "Kethlen", "Railson", "Lucivânia", "Uirá", "Tauane",
+    "Iranildo", "Jucinei", "Kauane", "Dorivaldina", "Cleidimar", "Ivonildes",
 )  # fmt: skip
 assert not {fold(n) for n in UNKNOWN_FIRST_NAMES} & FIRST_NAMES, "unknown names must be outside the lexicon"
 

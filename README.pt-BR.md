@@ -22,31 +22,32 @@ O brpii encontra esses dados, diz **por que** marcou cada um e mascara em três 
 
 ## Resultados
 
-**Documentos reais, anotação independente.** Nomes de pessoas no conjunto de teste do
-[LeNER-Br](https://github.com/peluz/lener-br) (processos judiciais brasileiros anotados pela
-UnB, licença MIT): 466 nomes em 11 documentos que o brpii nunca viu durante os ajustes.
+**Documentos reais, anotados por pesquisadores.** Nomes de pessoas, o detector mais difícil:
 
-| | revocação (nome inteiro mascarado) | precisão |
-|---|---|---|
-| brpii, antes dos ajustes | 66,1% | 95,6% |
-| **brpii 0.1** | **74,7%** | **95,3%** |
+| base | nomes | | nome inteiro mascarado | precisão |
+|---|---|---|---|---|
+| [LeNER-Br](https://github.com/peluz/lener-br), teste (processos judiciais, UnB) | 233 | brpii 0.1 | 74,7% | 95,3% |
+| | | **brpii 0.2** | **87,1%** | **98,1%** |
+| [UlyssesNER-Br](https://github.com/Convenio-Camara-dos-Deputados/ulyssesner-br-propor) (projetos de lei, Câmara) | 401 | brpii 0.1 | 72,8% | 92,7% |
+| | | **brpii 0.2** | **92,8%** | **92,5%** |
 
-As regras foram ajustadas só nos conjuntos de desenvolvimento e treino do LeNER-Br. O teste foi
-medido três vezes, uma após cada ajuste, sem nunca olhar os erros dele. A revocação é estrita:
-um nome só conta se for coberto por inteiro, porque mascarar metade de um nome vaza o resto.
+O que mantém esses números honestos:
 
-**Uma segunda base, sem nenhum ajuste.** Pessoas no
-[UlyssesNER-Br](https://github.com/Convenio-Camara-dos-Deputados/ulyssesner-br-propor) (projetos
-de lei da Câmara dos Deputados, PROPOR 2022): 401 nomes em 150 documentos, medidos uma única vez,
-depois de todos os ajustes (`python benchmarks/ulysses.py --download`).
+- Um nome só conta se for coberto por inteiro, porque mascarar metade de um nome vaza o resto.
+- As regras foram ajustadas só nos conjuntos de desenvolvimento e treino do LeNER-Br. O teste foi
+  medido três vezes para a 0.1, uma para aprovar o candidato evoluído e uma para a 0.2, sem ninguém
+  olhar os erros.
+- O UlyssesNER-Br nunca entrou no ajuste: uma medição para a 0.1 e uma para a 0.2, com o código já
+  congelado.
+- As regras da 0.2 foram encontradas por um agente de IA
+  ([evolab](https://github.com/LeonardoPizzoquero/evolab), 60 gerações) e reescritas à mão em cerca
+  de um quarto do tamanho. O agente nunca viu os documentos de teste, mas as duas bases são
+  públicas, e um modelo de linguagem pode ter passado por elas no treinamento.
+- *Correção*: o README da 0.1 falava em 466 nomes em 11 documentos no LeNER-Br. O download traz um
+  arquivo que repete o conjunto inteiro, e cada nome era contado duas vezes: são 233 nomes em 10
+  documentos. As porcentagens da 0.1 são as mesmas dos dois jeitos.
 
-| | revocação (nome inteiro) | ao menos em parte | precisão |
-|---|---|---|---|
-| brpii 0.1 | 72,8% | 76,1% | 92,7% |
-
-Um tipo de texto diferente (projetos de lei, assinaturas, autoridades citadas) ficou a dois ou
-três pontos do teste do LeNER-Br, sinal de que as regras de nomes não foram moldadas para uma
-base só. E confirma o limite: cerca de um nome em cada quatro ainda não é mascarado por inteiro.
+Para reproduzir: `python benchmarks/lener.py --download` e `python benchmarks/ulysses.py --download`.
 
 **Mensagens geradas** (`python benchmarks/run.py`): em 1.200 mensagens de suporte, formulários e
 conversas, com números de pedido, protocolos, valores e datas como pegadinhas, o brpii teve
@@ -68,8 +69,8 @@ planilha, mascare os dados pessoais com pseudônimos."*
 
 ## Limitações
 
-- Em textos difíceis (processos judiciais), cerca de um em cada quatro nomes não é mascarado por
-  inteiro. Nomes todos em minúsculas não são detectados. Revise antes de publicar algo sensível.
+- Em textos difíceis, de 7% a 13% dos nomes não são mascarados por inteiro (veja os resultados).
+  Nomes todos em minúsculas não são detectados. Revise antes de publicar algo sensível.
 - RG não é detectado (não tem dígito verificador nacional).
 - O brpii reduz o risco, mas sozinho não torna uma base anônima perante a LGPD.
 

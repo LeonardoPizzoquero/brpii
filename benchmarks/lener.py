@@ -29,6 +29,7 @@ def download() -> None:
     DATA.mkdir(parents=True, exist_ok=True)
     with urllib.request.urlopen(API) as response:
         names = [item["name"] for item in json.load(response) if item["name"].endswith(".conll")]
+    names.remove("test.conll")  # the ten documents again, in one file
     for name in names:
         urllib.request.urlretrieve(RAW + name, DATA / name)
     print(f"downloaded {len(names)} documents into {DATA}")
@@ -77,7 +78,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.download:
         download()
-    files = sorted(args.data.glob("*.conll"))
+    # test.conll repeats every document of the set: counting it would double every number
+    files = sorted(p for p in args.data.glob("*.conll") if p.stem not in ("dev", "train", "test"))
     if not files:
         raise SystemExit(f"no .conll files in {args.data}; run with --download")
     gold_total = full = partial = found_total = correct = 0
