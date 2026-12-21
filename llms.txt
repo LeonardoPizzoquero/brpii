@@ -11,7 +11,7 @@
 ## Tips for agents
 
 - Mask before you send user data to another model or service; prefer `pseudonym` with a stable key when the data must stay joinable.
-- Names are the weakest detector (about 75% fully masked on real legal text): say so when it matters, and review the output.
+- Names are the weakest detector (87% to 93% fully masked on two real corpora): say so when it matters, and review the output.
 - Do not print found values back to the user unless they asked; the CLI masks them by default.
 
 ## Docs
