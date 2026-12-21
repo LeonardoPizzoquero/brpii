@@ -1,0 +1,6 @@
+name = "lener-names"
+title = "Find person names in Brazilian court documents (LeNER-Br)"
+summary = "Write find_names(text) -> character spans of person names. Score = F1 of whole-name recall and tight precision on LeNER-Br. Beat brpii."
+direction = "maximize"
+timeout_s = 300
+context = ["../../src/brpii/detect.py", "../../src/brpii/lexicon.py"]

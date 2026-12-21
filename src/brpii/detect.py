@@ -13,19 +13,8 @@ from dataclasses import asdict, dataclass
 
 from brmatch import normalize_phone, validate_cnpj, validate_cpf
 
-from brpii.lexicon import (
-    CONTEXT,
-    FIRST_NAMES,
-    GENERATIONAL,
-    NAMED_AFTER,
-    NOT_NAME_STARTERS,
-    NOT_PERSONAL,
-    PARTICLES,
-    PLACE_PREFIXES,
-    ROLE_WORDS,
-    SURNAMES,
-    fold,
-)
+from brpii.lexicon import CONTEXT, NOT_PERSONAL, fold
+from brpii.names import find_names
 
 KINDS = (
     "cpf",
@@ -155,7 +144,6 @@ ADDRESS = re.compile(
     STREET_TYPES + r"\s+[^\n,;:()]{2,60}?(?:,\s*|\s+)(?:n[ºo°.]?\s*)?\d{1,5}[A-Za-z]?"
     r"(?:\s*[-,]\s*(?:apto?\.?|apartamento|casa|bloco|bl\.?|sala|cj\.?|conjunto)\s*[\w-]+)*",
 )
-WORD = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ'\u2019]*")
 
 
 def _numbers_11(text: str) -> Iterator[Finding]:
@@ -311,85 +299,10 @@ def _addresses(text: str) -> Iterator[Finding]:
         yield Finding("address", m.start(), m.end(), m.group(), 0.9, "street, name and number")
 
 
-def _is_name_word(word: str, upper_mode: bool) -> bool:
-    """A word that can continue a name: capitalized like the name, and not a title or role."""
-    folded = fold(word)
-    if folded in ROLE_WORDS or folded in NOT_NAME_STARTERS:
-        return False
-    if folded in PLACE_PREFIXES and folded not in SURNAMES:
-        return False  # "Júri São Paulo" stops at "São"; "Maria dos Santos" goes on
-    if upper_mode:
-        return word.isupper() and len(word) >= 2
-    return word[0].isupper() and not (word.isupper() and len(word) > 1)
-
-
-def _name_start(text: str, words: Sequence[re.Match[str]], i: int) -> str | None:
-    """How a name could start at ``words[i]``: "first" (a known first name) or "surname" (an
-    unknown capitalized word, accepted later only if a known surname follows). None for places
-    ("São Paulo"), sentence starters and businesses."""
-    first = words[i].group()
-    folded = fold(first)
-    if not first[0].isupper() or folded in PARTICLES:
-        return None
-    if i > 0:
-        previous = words[i - 1]
-        joined = text[previous.end() : words[i].start()] == " "
-        if joined and fold(previous.group()) in PLACE_PREFIXES | NAMED_AFTER:
-            return None
-    if folded in FIRST_NAMES:
-        return "first"
-    if folded in NOT_NAME_STARTERS or folded in ROLE_WORDS or folded in PLACE_PREFIXES | NAMED_AFTER:
-        return None
-    if folded in SURNAMES or len(first) < 3:
-        return None
-    return "surname"
-
-
-def _name_parts(text: str, words: Sequence[re.Match[str]], i: int) -> list[re.Match[str]]:
-    """The words of the name starting at ``words[i]``: names and joining particles."""
-    upper_mode = words[i].group().isupper() and len(words[i].group()) > 1
-    parts = [words[i]]
-    for j in range(i + 1, min(len(words), i + 7)):
-        if text[parts[-1].end() : words[j].start()] not in (" ", "\u00a0"):
-            break
-        word = words[j].group()
-        if fold(word) in PARTICLES and (word.islower() or word.isupper()):
-            following = words[j + 1].group() if j + 1 < len(words) else ""
-            if fold(word) == "e" and fold(following) not in SURNAMES:
-                break  # "e" joins surnames ("Souza e Silva"), not places or other names
-        elif not _is_name_word(word, upper_mode):
-            break
-        parts.append(words[j])
-    while parts and fold(parts[-1].group()) in PARTICLES:
-        parts.pop()
-    return parts
-
-
 def _names(text: str) -> Iterator[Finding]:
-    words = list(WORD.finditer(text))
-    i = 0
-    while i < len(words):
-        mode = _name_start(text, words, i)
-        parts = _name_parts(text, words, i) if mode else []
-        names = [p.group() for p in parts if fold(p.group()) not in PARTICLES]
-        known = sum(fold(n) in SURNAMES or fold(n) in GENERATIONAL for n in names[1:])
-        middle = sum(fold(n) in FIRST_NAMES for n in names[1:])
-        if len(names) < 2 or (mode == "surname" and not known and not middle):
-            i += 1
-            continue
-        start, end = parts[0].start(), parts[-1].end()
-        if mode == "surname":
-            context = _has_context(text, start, "name")
-            confidence = 0.85 if context else 0.75
-            reason = "capitalized words with a known surname or middle name"
-        elif known:
-            confidence, reason = 0.9, "known first name followed by known surname"
-        elif _has_context(text, start, "name"):
-            confidence, reason = 0.85, "known first name, introduced as a name"
-        else:
-            confidence, reason = 0.7, "known first name followed by capitalized words"
-        yield Finding("name", start, end, text[start:end], confidence, reason)
-        i = words.index(parts[-1]) + 1
+    for name in find_names(text):
+        value = text[name.start : name.end]
+        yield Finding("name", name.start, name.end, value, name.confidence, name.reason)
 
 
 DETECTORS: dict[str, Callable[[str], Iterator[Finding]]] = {

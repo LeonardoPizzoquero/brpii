@@ -41,33 +41,29 @@ the end of its clause, so "CPF 529... Pedido 987..." keeps the order number out.
 
 ## Results
 
-**Real documents, independent annotations.** Person names on the test set of
-[LeNER-Br](https://github.com/peluz/lener-br) (Brazilian court documents annotated by the
-University of Brasília, MIT license): 466 names in 11 documents brpii was never tuned on.
+**Real documents, annotated by researchers.** Person names, the hardest detector:
 
-| | recall (whole name masked) | precision |
-|---|---|---|
-| brpii, before tuning | 66.1% | 95.6% |
-| **brpii 0.1** | **74.7%** | **95.3%** |
+| corpus | names | | whole name masked | precision |
+|---|---|---|---|---|
+| [LeNER-Br](https://github.com/peluz/lener-br) test (court documents, University of Brasília) | 233 | brpii 0.1 | 74.7% | 95.3% |
+| | | **brpii 0.2** | **87.1%** | **98.1%** |
+| [UlyssesNER-Br](https://github.com/Convenio-Camara-dos-Deputados/ulyssesner-br-propor) (bills, Chamber of Deputies) | 401 | brpii 0.1 | 72.8% | 92.7% |
+| | | **brpii 0.2** | **92.8%** | **92.5%** |
 
-Rules were tuned on LeNER-Br's dev and train sets only (85.8% / 98.9% and 80.7% / 98.8% there).
-The test set was measured three times, after each tuning step, and its errors were never looked
-at. Recall is strict: a name counts only if all of it is covered, since masking half a name
-leaks the rest. Legal text is hard for names (all-caps headers, judges, authors cited); on
-the dev set, the misses were mostly surnames the lexicon does not know.
+How these numbers were kept honest:
 
-**A second corpus, never tuned on.** Individual people in
-[UlyssesNER-Br](https://github.com/Convenio-Camara-dos-Deputados/ulyssesner-br-propor) (bills
-from the Chamber of Deputies, PROPOR 2022): 401 names in 150 documents, measured once, after
-all tuning was done (`python benchmarks/ulysses.py --download`).
+- A name counts only if all of it is covered, since masking half a name leaks the rest.
+- Rules were tuned on LeNER-Br's dev and train sets only. Its test set was measured three times
+  for 0.1, once to accept the evolved candidate and once for 0.2. Nobody looked at its errors.
+- UlyssesNER-Br was never used for tuning: once for 0.1 and once for 0.2, after the code was frozen.
+- The 0.2 rules were found by an AI agent ([evolab](https://github.com/LeonardoPizzoquero/evolab),
+  60 generations) and rewritten by hand to about a quarter of the size. The agent never saw the test
+  documents, but both corpora are public, so a language model may have met them in training.
+- *Correction*: the 0.1 README said 466 names in 11 documents for LeNER-Br. The download includes a
+  file that repeats the whole set, so every name was counted twice: it is 233 names in 10
+  documents. The percentages of 0.1 are the same either way.
 
-| | recall (whole name masked) | at least partly | precision |
-|---|---|---|---|
-| brpii 0.1 | 72.8% | 76.1% | 92.7% |
-
-A different kind of text (bills, signatures, cited authorities) lands within two or three
-points of the LeNER-Br test, which is the sign that the name rules were not fitted to one
-corpus. It also confirms the limit: about one name in four is still not fully masked.
+Reproduce with `python benchmarks/lener.py --download` and `python benchmarks/ulysses.py --download`.
 
 **Generated messages** (`python benchmarks/run.py`): 1,200 support messages, forms and chats
 built from brmatch's synthetic people, with hard negatives (order and protocol numbers,
@@ -127,7 +123,7 @@ pseudonyms."*
 
 ## Limitations
 
-- Names: about one in four names in hard text (legal documents) is not fully masked. Lowercase
+- Names: in hard text, 7% to 13% of names are not fully masked (see the results). Lowercase
   names ("maria silva") are not detected. Review before publishing anything sensitive.
 - Addresses need a street type and a number. RG numbers (no national check digit) are not
   detected.
