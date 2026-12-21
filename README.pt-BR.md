@@ -35,6 +35,19 @@ As regras foram ajustadas só nos conjuntos de desenvolvimento e treino do LeNER
 medido três vezes, uma após cada ajuste, sem nunca olhar os erros dele. A revocação é estrita:
 um nome só conta se for coberto por inteiro, porque mascarar metade de um nome vaza o resto.
 
+**Uma segunda base, sem nenhum ajuste.** Pessoas no
+[UlyssesNER-Br](https://github.com/Convenio-Camara-dos-Deputados/ulyssesner-br-propor) (projetos
+de lei da Câmara dos Deputados, PROPOR 2022): 401 nomes em 150 documentos, medidos uma única vez,
+depois de todos os ajustes (`python benchmarks/ulysses.py --download`).
+
+| | revocação (nome inteiro) | ao menos em parte | precisão |
+|---|---|---|---|
+| brpii 0.1 | 72,8% | 76,1% | 92,7% |
+
+Um tipo de texto diferente (projetos de lei, assinaturas, autoridades citadas) ficou a dois ou
+três pontos do teste do LeNER-Br, sinal de que as regras de nomes não foram moldadas para uma
+base só. E confirma o limite: cerca de um nome em cada quatro ainda não é mascarado por inteiro.
+
 **Mensagens geradas** (`python benchmarks/run.py`): em 1.200 mensagens de suporte, formulários e
 conversas, com números de pedido, protocolos, valores e datas como pegadinhas, o brpii teve
 revocação e precisão de 100%, contra 45% e 60% das expressões regulares que a maioria dos

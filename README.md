@@ -56,6 +56,19 @@ at. Recall is strict: a name counts only if all of it is covered, since masking 
 leaks the rest. Legal text is hard for names (all-caps headers, judges, authors cited); on
 the dev set, the misses were mostly surnames the lexicon does not know.
 
+**A second corpus, never tuned on.** Individual people in
+[UlyssesNER-Br](https://github.com/Convenio-Camara-dos-Deputados/ulyssesner-br-propor) (bills
+from the Chamber of Deputies, PROPOR 2022): 401 names in 150 documents, measured once, after
+all tuning was done (`python benchmarks/ulysses.py --download`).
+
+| | recall (whole name masked) | at least partly | precision |
+|---|---|---|---|
+| brpii 0.1 | 72.8% | 76.1% | 92.7% |
+
+A different kind of text (bills, signatures, cited authorities) lands within two or three
+points of the LeNER-Br test, which is the sign that the name rules were not fitted to one
+corpus. It also confirms the limit: about one name in four is still not fully masked.
+
 **Generated messages** (`python benchmarks/run.py`): 1,200 support messages, forms and chats
 built from brmatch's synthetic people, with hard negatives (order and protocol numbers,
 amounts, dates, product codes). brpii: recall 100.0%, precision 100.0%. The regular expressions

@@ -28,6 +28,7 @@ pip install -e ".[mcp,dev]"
 | `pytest --cov` | tests; fails below 90% coverage |
 | `python benchmarks/run.py` | generated messages: a regression check, run after any detector change |
 | `python benchmarks/lener.py --download` | names on real documents (LeNER-Br); see the rules below |
+| `python benchmarks/ulysses.py --download` | names on a second corpus (UlyssesNER-Br bills), never tuned on |
 
 CI runs lint and types on Python 3.13, and tests on Linux and Windows with Python 3.11 and 3.13,
 and on macOS with Python 3.13 only.
@@ -43,6 +44,7 @@ and on macOS with Python 3.13 only.
 | `src/brpii/cli.py`, `mcp_server.py` | CLI and MCP tools |
 | `benchmarks/run.py` | generated messages with hard negatives, against the usual regular expressions |
 | `benchmarks/lener.py` | LeNER-Br person names; data is downloaded to `.data/`, never committed |
+| `benchmarks/ulysses.py` | UlyssesNER-Br individual people; same rules, no license stated, never redistributed |
 
 ## Conventions
 
@@ -50,10 +52,11 @@ and on macOS with Python 3.13 only.
   `LABELS["pt-BR"]`, CLI messages) and in `README.pt-BR.md`.
 - **No real personal data in the repository**, ever: tests use public example documents
   (CPF 529.982.247-25, CNPJ 12.ABC.345/01DE-35, the Visa test card) or numbers generated in the
-  test. LeNER-Br stays in `.data/`.
+  test. LeNER-Br and UlyssesNER-Br stay in `.data/`.
 - **Every finding has a reason.** New detectors validate check digits when the document has them.
 - **Benchmark honesty**: tune name rules on LeNER-Br's `dev` and `train` sets only. The `test`
   set is for reporting; never read its errors. Say in the README how many times it was measured.
+  UlyssesNER-Br is never used for tuning at all: it only confirms that a change generalises.
 - **Privacy by default**: the CLI masks values in its own reports unless `--show-values`.
 - Types: full annotations; `mypy --strict` must pass. Conventional Commits.
 
