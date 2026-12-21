@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+.venv/
+.evolab/
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+
+# tooling
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# downloaded benchmark data (public but personal: never commit)
+data/
+
+# Benchmark data downloaded by benchmarks/lener.py; never committed
+.data/

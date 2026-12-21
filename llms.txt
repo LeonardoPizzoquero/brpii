@@ -1,0 +1,19 @@
+# brpii
+
+> Finds and masks Brazilian personal data in text and spreadsheets: CPF, CNPJ (incl. alphanumeric), PIS/NIS, voter ID, SUS card (CNS), payment card, phone, e-mail, CEP, vehicle plate, birth date, person name, address. Each finding has kind, offsets, confidence (0-1) and reason (check digits, format, context word). Masks: label ([CPF]), partial (***.456.789-**), pseudonym (keyed fake with valid check digits, consistent across calls with the same key).
+
+## Use
+
+- MCP: `brpii mcp` (stdio). Tools: `find_personal_data(text, kinds?, min_confidence?)`, `mask_personal_data(text, style="label"|"partial"|"pseudonym", key?, lang="en"|"pt-BR")`, `find_personal_data_in_table(rows)`, `mask_personal_data_in_table(rows, style, key?, lang?)`.
+- CLI: `brpii scan FILE|- [--json] [--show-values] [--lang pt-BR]`; `brpii redact FILE|- --style partial|label|pseudonym [--key K] [-o OUT]`. `.csv` files are scanned per column.
+- Python: `from brpii import scan, redact, scan_table, redact_table`.
+
+## Tips for agents
+
+- Mask before you send user data to another model or service; prefer `pseudonym` with a stable key when the data must stay joinable.
+- Names are the weakest detector (about 75% fully masked on real legal text): say so when it matters, and review the output.
+- Do not print found values back to the user unless they asked; the CLI masks them by default.
+
+## Docs
+
+- [README](README.md)
