@@ -1,6 +1,6 @@
 [project]
 name = "brpii"
-version = "0.2.0"
+version = "0.3.0"
 description = "Find and mask Brazilian personal data (CPF, CNPJ, names, phones, e-mails, addresses and more) in text and spreadsheets, with check-digit validation and consistent pseudonyms. Library, CLI and MCP server."
 readme = "README.md"
 license = "MIT"
@@ -24,6 +24,8 @@ classifiers = [
 
 [project.optional-dependencies]
 mcp = ["mcp>=2.0"]
+# tokenizers 1.0 has no character offsets yet, and transformers also stays below it
+ner = ["numpy>=1.26", "onnx>=1.17", "onnxruntime>=1.20", "tokenizers>=0.20,<1"]
 dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.8", "mypy>=1.13"]
 
 [project.urls]
@@ -71,6 +73,11 @@ warn_unreachable = true
 [[tool.mypy.overrides]]
 module = ["brpii.mcp_server"]
 disallow_untyped_decorators = false
+
+[[tool.mypy.overrides]]
+module = ["numpy.*", "onnx.*", "onnxruntime.*", "tokenizers.*"]  # optional; checked the same with or without them
+ignore_missing_imports = true
+follow_imports = "skip"
 
 [tool.coverage.run]
 source = ["brpii"]

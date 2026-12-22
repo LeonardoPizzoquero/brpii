@@ -9,13 +9,13 @@ brpii finds Brazilian personal data in text and spreadsheets (CPF, CNPJ, PIS, vo
 payment card, phone, e-mail, CEP, plate, birth date, name, address), says why each finding was
 flagged, and masks it with labels, partial masks or keyed pseudonyms that keep format and check
 digits. It depends only on the standard library and [brmatch](https://github.com/LeonardoPizzoquero/brmatch)
-(document validators, synthetic people), and ships a CLI and an MCP server.
+(document validators, synthetic people); the name model is an optional extra (`ner`). It ships a CLI and an MCP server.
 
 ## Setup
 
 ```bash
 python -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[mcp,dev]"
+pip install -e ".[mcp,ner,dev]"
 ```
 
 ## Checks (all must pass before a commit)
@@ -39,6 +39,7 @@ and on macOS with Python 3.13 only.
 |---|---|
 | `src/brpii/detect.py` | detectors, check digits, context words, overlap resolution, `scan` |
 | `src/brpii/names.py` | person names: where a name starts, which words it takes, what is a place or a thing instead |
+| `src/brpii/ner.py` | optional name model: pinned download, int8 to uint8 conversion, windows; joined to the rules in `scan` |
 | `evolab/lener-names/` | evolab problem for the name detector, with the results of each round |
 | `src/brpii/lexicon.py` | first names, surnames, particles, context words, place, role and institution words |
 | `src/brpii/redact.py` | `label`, `partial` and `pseudonym` masks, `redact` |
@@ -59,6 +60,7 @@ and on macOS with Python 3.13 only.
 - **Benchmark honesty**: tune name rules on LeNER-Br's `dev` and `train` sets only. The `test`
   set is for reporting; never read its errors. Say in the README how many times it was measured.
   UlyssesNER-Br is never used for tuning at all: it only confirms that a change generalises.
+- **No surprise network access**: only `brpii ner-download` may connect. The other commands work offline.
 - **Privacy by default**: the CLI masks values in its own reports unless `--show-values`.
 - Types: full annotations; `mypy --strict` must pass. Conventional Commits.
 
