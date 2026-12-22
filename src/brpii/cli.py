@@ -18,18 +18,21 @@ from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 
+from brpii import ner
 from brpii.detect import DEFAULT_MIN_CONFIDENCE, KINDS, Finding, scan
 from brpii.redact import STYLES, mask_value, redact
 from brpii.tables import read_csv, redact_table, scan_table, to_csv
 
 LANGUAGES = ("en", "pt-BR")
 KEY_ENV = "BRPII_KEY"
+NER_HELP = "also look for names with the optional model (see: brpii ner-download)"
 MESSAGES = {
     "en": {
         "found": "{count} findings: {summary}",
         "none": "No personal data found.",
         "column": "{column}: {flagged} of {cells} cells ({share}) {kinds}",
         "clean_column": "{column}: no personal data in {cells} cells",
+        "model_ready": "Name model ready in {folder}. Use it with --ner.",
         "error": "error: {message}",
     },
     "pt-BR": {
@@ -37,6 +40,7 @@ MESSAGES = {
         "none": "Nenhum dado pessoal encontrado.",
         "column": "{column}: {flagged} de {cells} células ({share}) {kinds}",
         "clean_column": "{column}: nenhum dado pessoal em {cells} células",
+        "model_ready": "Modelo de nomes pronto em {folder}. Use com --ner.",
         "error": "erro: {message}",
     },
 }
@@ -80,7 +84,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
     kinds = _kinds(args.kinds)
     if _is_table(args.file):
         rows, _ = read_csv(Path(args.file))
-        reports = scan_table(rows, kinds, args.min_confidence)
+        reports = scan_table(rows, kinds, args.min_confidence, ner=args.ner)
         if args.json:
             print(
                 json.dumps([{**r.__dict__, "share": round(r.share, 4)} for r in reports], ensure_ascii=False)
@@ -105,7 +109,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
                 print(_t(args.lang, "clean_column", column=r.column, cells=r.cells))
         return 0
     text = _read(args.file)
-    findings = scan(text, kinds, args.min_confidence)
+    findings = scan(text, kinds, args.min_confidence, ner=args.ner)
     if args.json:
         print(json.dumps([f.to_dict() for f in findings], ensure_ascii=False))
     else:
@@ -119,7 +123,13 @@ def cmd_redact(args: argparse.Namespace) -> int:
     if _is_table(args.file):
         rows, delimiter = read_csv(Path(args.file))
         masked = redact_table(
-            rows, args.style, kinds=kinds, min_confidence=args.min_confidence, key=key, lang=args.lang
+            rows,
+            args.style,
+            kinds=kinds,
+            min_confidence=args.min_confidence,
+            key=key,
+            lang=args.lang,
+            ner=args.ner,
         )
         output = to_csv(masked, delimiter)
     else:
@@ -130,6 +140,7 @@ def cmd_redact(args: argparse.Namespace) -> int:
             min_confidence=args.min_confidence,
             key=key,
             lang=args.lang,
+            ner=args.ner,
         ).text
     if args.output:
         Path(args.output).write_text(output, encoding="utf-8")
@@ -138,10 +149,16 @@ def cmd_redact(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ner_download(args: argparse.Namespace) -> int:
+    folder = ner.download()
+    print(_t(args.lang, "model_ready", folder=folder))
+    return 0
+
+
 def cmd_mcp(args: argparse.Namespace) -> int:
     from brpii.mcp_server import run  # noqa: PLC0415 - mcp is an optional dependency
 
-    run()
+    run(ner=args.ner)
     return 0
 
 
@@ -160,6 +177,7 @@ def build_parser() -> argparse.ArgumentParser:
             default=DEFAULT_MIN_CONFIDENCE,
             help=f"ignore findings below this confidence (default: {DEFAULT_MIN_CONFIDENCE})",
         )
+        p.add_argument("--ner", action="store_true", help=NER_HELP)
         p.add_argument("--lang", choices=LANGUAGES, default="en", help="messages and labels language")
 
     scan_cmd = sub.add_parser("scan", help="report the personal data in a text or CSV")
@@ -179,7 +197,12 @@ def build_parser() -> argparse.ArgumentParser:
     redact_cmd.add_argument("-o", "--output", help="write here instead of stdout")
     redact_cmd.set_defaults(handler=cmd_redact)
 
+    fetch = sub.add_parser("ner-download", help="fetch the optional name model (110 MB, once)")
+    fetch.add_argument("--lang", choices=LANGUAGES, default="en", help="messages language")
+    fetch.set_defaults(handler=cmd_ner_download)
+
     mcp = sub.add_parser("mcp", help="run the MCP server over stdio")
+    mcp.add_argument("--ner", action="store_true", help=NER_HELP)
     mcp.set_defaults(handler=cmd_mcp, lang="en")
     return parser
 

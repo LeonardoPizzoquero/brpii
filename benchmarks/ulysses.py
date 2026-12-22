@@ -97,6 +97,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--download", action="store_true", help="fetch the corpus first")
     parser.add_argument("--data", type=Path, default=DATA, help="folder with the .conll files")
+    parser.add_argument("--ner", action="store_true", help="also use the optional name model")
     args = parser.parse_args()
     if args.download:
         download()
@@ -106,7 +107,7 @@ def main() -> None:
     gold_total = full = partial = found_total = correct = 0
     for path in files:
         text, gold = load(path)
-        found = [(f.start, f.end) for f in scan(text, kinds=["name"])]
+        found = [(f.start, f.end) for f in scan(text, kinds=["name"], ner=args.ner)]
         gold_total += len(gold)
         found_total += len(found)
         for start, end in gold:

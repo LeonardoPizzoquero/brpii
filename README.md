@@ -65,6 +65,31 @@ How these numbers were kept honest:
 
 Reproduce with `python benchmarks/lener.py --download` and `python benchmarks/ulysses.py --download`.
 
+### With a neural model
+
+A trained NER model reads the sentence instead of looking names up. We measured five, alone and
+together with the rules. One of them, bertimbau-base-lener_br, was added after a first look at the
+development documents. The model to combine and the rule to accept it were written down before
+the two test sets were run, once:
+
+| names found | training data | LeNER-Br: whole name / precision | UlyssesNER-Br: whole name / precision |
+|---|---|---|---|
+| brpii 0.2 (rules) | | 87.1% / 98.1% | 92.8% / 92.5% |
+| [anonimato-ner-ptbr](https://huggingface.co/inples-tech/anonimato-ner-ptbr) (110 MB) | LeNER-Br, synthetic documents | 97.4% / 96.7% | 95.3% / 97.3% |
+| [bertimbau-base-lener_br](https://huggingface.co/Luciano/bertimbau-base-lener_br) | LeNER-Br | 97.9% / 96.7% | 95.3% / 96.8% |
+| [NER_harem_bert-base](https://huggingface.co/liaad/NER_harem_bert-base-portuguese-cased) | HAREM (general text) | 99.1% / 70.7% | 96.3% / 61.9% |
+| [OpenMed-PII-Portuguese](https://huggingface.co/OpenMed/OpenMed-PII-Portuguese-SnowflakeMed-Large-568M-v1) (2.3 GB) | synthetic personal data | 49.8% / 96.6% | 72.1% / 97.8% |
+| [distilbert-multilingual-ner-hrl](https://huggingface.co/Davlan/distilbert-base-multilingual-cased-ner-hrl) | news, 10 languages | 69.1% / 84.2% | 58.1% / 71.0% |
+| **brpii 0.3 with `--ner`** (rules + anonimato) | | **97.4% / 96.3%** | **97.3% / 91.3%** |
+
+- **A model alone beats the rules on names**, in recall and, on the bills, in precision too. The
+  union masks the most among the precise options, which is what matters when a missed name is a leak.
+  On UlyssesNER-Br it gains 4.5 points over the rules (95% interval 2.0 to 7.6).
+- LeNER-Br flatters the two models trained on its other documents. UlyssesNER-Br is the fairer test.
+- Both corpora are formal text. On chats and spreadsheets we have no real annotated data.
+- The rules read about 136,000 words per second and the model about 2,000 (6-core desktop CPU), so
+  it is optional. It only looks for names: documents keep their check digits.
+
 **Generated messages** (`python benchmarks/run.py`): 1,200 support messages, forms and chats
 built from brmatch's synthetic people, with hard negatives (order and protocol numbers,
 amounts, dates, product codes). brpii: recall 100.0%, precision 100.0%. The regular expressions
@@ -77,6 +102,17 @@ templates and the detector.
 ```bash
 pip install "brpii[mcp]"   # or just: pip install brpii
 ```
+
+To also use the name model (larger packages, plus 110 MB downloaded once):
+
+```bash
+pip install "brpii[ner]"
+brpii ner-download
+brpii redact ticket.txt --ner
+```
+
+The model runs on your computer: only `ner-download` touches the network, and text is never sent
+anywhere. It is kept in `~/.cache/brpii` or in `$BRPII_MODEL_DIR`.
 
 ## CLI
 
@@ -103,12 +139,12 @@ for f in scan("Cliente: Joao Pedro Lima, CPF 529.982.247-25"):
 print(redact("tel (11) 98765-4321", "pseudonym", key="team-secret").text)
 ```
 
-`scan_table` and `redact_table` take a list of row dicts.
+`scan_table` and `redact_table` take a list of row dicts. All four accept `ner=True`.
 
 ## For AI agents (MCP)
 
 ```bash
-claude mcp add brpii -- brpii mcp
+claude mcp add brpii -- brpii mcp        # or: brpii mcp --ner
 ```
 
 | Tool | What it does |
@@ -123,7 +159,8 @@ pseudonyms."*
 
 ## Limitations
 
-- Names: in hard text, 7% to 13% of names are not fully masked (see the results). Lowercase
+- Names: in hard text, 7% to 13% of names are not fully masked, about 3% with `--ner` (see
+  the results). Lowercase
   names ("maria silva") are not detected. Review before publishing anything sensitive.
 - Addresses need a street type and a number. RG numbers (no national check digit) are not
   detected.
@@ -137,4 +174,5 @@ See [AGENTS.md](AGENTS.md) for setup, checks and conventions. It applies to huma
 
 ## License
 
-MIT
+MIT. The optional name model is downloaded from its authors' page and has its own license
+(Apache-2.0; built on BERTimbau and LeNER-Br, both MIT).

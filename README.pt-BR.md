@@ -55,6 +55,25 @@ revocação e precisão de 100%, contra 45% e 60% das expressões regulares que 
 sistemas usa. Trate esse número como teste de regressão, não como prova: a mesma pessoa escreveu
 os modelos de mensagem e o detector.
 
+### Com um modelo neural
+
+Um modelo de NER treinado lê a frase em vez de procurar nomes em listas. Medimos cinco modelos,
+sozinhos e somados às regras; a tabela completa está no [README em inglês](README.md#with-a-neural-model).
+O modelo escolhido e a regra de aceite foram definidos antes de rodar os testes, uma única vez:
+
+| | LeNER-Br: nome inteiro / precisão | UlyssesNER-Br: nome inteiro / precisão |
+|---|---|---|
+| brpii 0.2 (regras) | 87,1% / 98,1% | 92,8% / 92,5% |
+| [anonimato-ner-ptbr](https://huggingface.co/inples-tech/anonimato-ner-ptbr) sozinho | 97,4% / 96,7% | 95,3% / 97,3% |
+| **brpii 0.3 com `--ner`** (regras + modelo) | **97,4% / 96,3%** | **97,3% / 91,3%** |
+
+- **Sozinho, o modelo já acha mais nomes que as regras.** A soma é a que mais mascara sem perder muita
+  precisão.
+- O LeNER-Br favorece esse modelo, treinado em outros documentos da mesma base. O UlyssesNER-Br é o
+  teste mais justo.
+- As duas bases são de textos formais. Não temos conversas nem planilhas reais anotadas.
+- As regras leem cerca de 136 mil palavras por segundo, e o modelo, 2 mil. Por isso ele é opcional.
+
 ## Instalação e uso
 
 ```bash
@@ -64,16 +83,27 @@ brpii scan clientes.csv
 brpii redact clientes.csv --style pseudonym --key "$BRPII_KEY" -o compartilhar.csv
 ```
 
+Para usar também o modelo de nomes (pacotes maiores e 110 MB baixados uma vez):
+
+```bash
+pip install "brpii[ner]"
+brpii ner-download --lang pt-BR
+brpii redact chamado.txt --ner --lang pt-BR
+```
+
+O modelo roda no seu computador: só o `ner-download` acessa a rede, e o texto nunca é enviado.
+
 Com agentes de IA: `claude mcp add brpii -- brpii mcp`, e peça *"Antes de resumir esta
 planilha, mascare os dados pessoais com pseudônimos."*
 
 ## Limitações
 
-- Em textos difíceis, de 7% a 13% dos nomes não são mascarados por inteiro (veja os resultados).
+- Em textos difíceis, de 7% a 13% dos nomes não são mascarados por inteiro, cerca de 3% com `--ner`
+  (veja os resultados).
   Nomes todos em minúsculas não são detectados. Revise antes de publicar algo sensível.
 - RG não é detectado (não tem dígito verificador nacional).
 - O brpii reduz o risco, mas sozinho não torna uma base anônima perante a LGPD.
 
 ## Licença
 
-MIT
+MIT. O modelo opcional é baixado da página dos autores e tem licença própria (Apache-2.0).

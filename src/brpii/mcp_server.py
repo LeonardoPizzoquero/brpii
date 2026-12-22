@@ -12,6 +12,7 @@ from brpii.redact import redact
 from brpii.tables import redact_table, scan_table
 
 mcp = MCPServer("brpii")
+options = {"ner": False}  # set by ``run``: the person starting the server decides, not the agent
 
 
 @mcp.tool(structured_output=True)
@@ -24,7 +25,7 @@ def find_personal_data(
     Each finding has kind, start/end offsets, the text, a confidence from 0 to 1 and the reason
     (check digits, format, or a context word such as "CPF:"). Numbers with check digits are
     validated, so order numbers and amounts are not flagged by shape alone."""
-    findings = scan(text, kinds, min_confidence)
+    findings = scan(text, kinds, min_confidence, ner=options["ner"])
     return {"count": len(findings), "findings": [f.to_dict() for f in findings]}
 
 
@@ -41,7 +42,7 @@ def mask_personal_data(
     style: "label" ([CPF], [NAME]...), "partial" (***.456.789-**, (11) *****-4321) or
     "pseudonym" (a consistent fake with valid check digits; pass the same key to get the same
     fakes across calls). lang "pt-BR" gives Portuguese labels ([NOME], [TELEFONE])."""
-    result = redact(text, style, kinds=kinds, key=key, lang=lang)
+    result = redact(text, style, kinds=kinds, key=key, lang=lang, ner=options["ner"])
     return {"text": result.text, "masked": len(result.findings)}
 
 
@@ -49,7 +50,7 @@ def mask_personal_data(
 def find_personal_data_in_table(rows: list[dict[str, str]]) -> dict[str, Any]:
     """Per column of a table (a list of row dicts): how many cells hold personal data, and of
     which kinds. Column names count as context: a column called "CPF" says what its numbers are."""
-    reports = scan_table(rows)
+    reports = scan_table(rows, ner=options["ner"])
     return {"columns": [{**r.__dict__, "share": round(r.share, 4)} for r in reports]}
 
 
@@ -59,10 +60,11 @@ def mask_personal_data_in_table(
 ) -> dict[str, Any]:
     """The same table with personal data masked in every cell. With style "pseudonym" the same
     value gets the same fake everywhere, so joins between tables still work."""
-    return {"rows": redact_table(rows, style, key=key, lang=lang)}
+    return {"rows": redact_table(rows, style, key=key, lang=lang, ner=options["ner"])}
 
 
-def run() -> None:
+def run(ner: bool = False) -> None:
+    options["ner"] = ner
     mcp.run()
 
 

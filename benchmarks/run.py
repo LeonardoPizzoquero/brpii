@@ -16,6 +16,7 @@ without check digits, context or names.
 
 from __future__ import annotations
 
+import argparse
 import random
 import re
 import sys
@@ -163,6 +164,9 @@ def overlaps(a: tuple[int, int], b: tuple[int, int]) -> bool:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ner", action="store_true", help="also use the optional name model")
+    ner = parser.parse_args().ner
     rng = random.Random(2026)
     people = generate_people(GeneratorConfig(entities=1200, duplicate_rate=0, seed=7))
     hits: dict[str, Counter[str]] = {"brpii": Counter(), "baseline": Counter()}
@@ -175,7 +179,7 @@ def main() -> None:
         text, gold = build(template, values(person, rng, unknown_name=i % 2 == 1))
         messages += 1
         systems = {
-            "brpii": [(f.kind, f.start, f.end) for f in scan(text)],
+            "brpii": [(f.kind, f.start, f.end) for f in scan(text, ner=ner)],
             "baseline": baseline_scan(text),
         }
         for kind, start, end, is_name in gold:

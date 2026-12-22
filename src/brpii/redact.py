@@ -227,14 +227,16 @@ def redact(
     min_confidence: float = DEFAULT_MIN_CONFIDENCE,
     key: str | None = None,
     lang: str = "en",
+    ner: bool = False,
 ) -> Redaction:
     """Mask every finding in ``text``. ``key`` makes pseudonyms repeatable across calls; without
-    it a random key is used, so the same value still gets the same fake within this text."""
+    it a random key is used, so the same value still gets the same fake within this text.
+    ``ner=True`` adds the optional name model, as in ``scan``."""
     if style not in STYLES:
         raise ValueError(f"unknown style {style!r}; choose from {', '.join(STYLES)}")
     labels = LABELS.get(lang, LABELS["en"])
     secret = (key or secrets.token_hex(16)).encode()
-    findings = scan(text, kinds, min_confidence)
+    findings = scan(text, kinds, min_confidence, ner=ner)
     pieces = []
     last = 0
     for f in findings:

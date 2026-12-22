@@ -15,6 +15,7 @@ from brmatch import normalize_phone, validate_cnpj, validate_cpf
 
 from brpii.lexicon import CONTEXT, NOT_PERSONAL, fold
 from brpii.names import find_names
+from brpii.ner import find_names as find_names_with_model
 
 KINDS = (
     "cpf",
@@ -321,13 +322,41 @@ DETECTORS: dict[str, Callable[[str], Iterator[Finding]]] = {
 }
 
 
+def _add_model_names(text: str, names: list[Finding]) -> list[Finding]:
+    """The names of the rules and of the model; where they overlap, one finding covers both."""
+    model = [
+        Finding("name", m.start, m.end, text[m.start : m.end], m.confidence, "language model")
+        for m in find_names_with_model(text)
+    ]
+    merged: list[Finding] = []
+    for name in sorted(names + model, key=lambda f: (f.start, f.end)):
+        if not merged or name.start >= merged[-1].end:
+            merged.append(name)
+            continue
+        last = merged.pop()
+        end = max(last.end, name.end)
+        reasons = dict.fromkeys([*last.reason.split("; "), *name.reason.split("; ")])
+        confidence = max(last.confidence, name.confidence)
+        merged.append(
+            Finding("name", last.start, end, text[last.start : end], confidence, "; ".join(reasons))
+        )
+    return merged
+
+
 def scan(
-    text: str, kinds: Sequence[str] | None = None, min_confidence: float = DEFAULT_MIN_CONFIDENCE
+    text: str,
+    kinds: Sequence[str] | None = None,
+    min_confidence: float = DEFAULT_MIN_CONFIDENCE,
+    *,
+    ner: bool = False,
 ) -> list[Finding]:
     """Every piece of personal data in ``text``, in reading order, without overlaps.
 
     Overlapping candidates are resolved by confidence, then by length: "Rua Maria Antônia, 294"
     is one address, not a name inside an address.
+
+    ``ner=True`` also asks a neural model for person names (see ``brpii.ner``); it needs
+    ``pip install "brpii[ner]"`` and ``brpii ner-download`` first.
     """
     wanted = set(kinds or KINDS)
     unknown = wanted - set(KINDS)
@@ -339,6 +368,10 @@ def scan(
         for f in detector(text)
         if f.kind in wanted and f.confidence >= min_confidence
     ]
+    if ner and "name" in wanted:
+        names = _add_model_names(text, [f for f in candidates if f.kind == "name"])
+        candidates = [f for f in candidates if f.kind != "name"]
+        candidates += [f for f in names if f.confidence >= min_confidence]
     candidates.sort(key=lambda f: (-f.confidence, -(f.end - f.start), f.start))
     kept: list[Finding] = []
     for finding in candidates:

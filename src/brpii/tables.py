@@ -39,6 +39,8 @@ def scan_cell(
     value: str,
     kinds: Sequence[str] | None = None,
     min_confidence: float = DEFAULT_MIN_CONFIDENCE,
+    *,
+    ner: bool = False,
 ) -> list[Finding]:
     """Findings in one cell, with the column name read as the context right before it."""
     if not value.strip():
@@ -46,7 +48,7 @@ def scan_cell(
     prefix = f"{column}: "
     findings = [
         Finding(f.kind, f.start - len(prefix), f.end - len(prefix), f.text, f.confidence, f.reason)
-        for f in scan(prefix + value, kinds, min_confidence)
+        for f in scan(prefix + value, kinds, min_confidence, ner=ner)
         if f.start >= len(prefix)
     ]
     wanted = set(kinds) if kinds else None
@@ -66,6 +68,8 @@ def scan_table(
     rows: Sequence[dict[str, str]],
     kinds: Sequence[str] | None = None,
     min_confidence: float = DEFAULT_MIN_CONFIDENCE,
+    *,
+    ner: bool = False,
 ) -> list[ColumnReport]:
     """One report per column: how many cells hold personal data, and of which kinds."""
     columns = list(rows[0]) if rows else []
@@ -78,7 +82,7 @@ def scan_table(
             if not value.strip():
                 continue
             cells += 1
-            found = scan_cell(column, value, kinds, min_confidence)
+            found = scan_cell(column, value, kinds, min_confidence, ner=ner)
             if found:
                 flagged += 1
                 counts.update(f.kind for f in found)
@@ -94,6 +98,7 @@ def redact_table(
     min_confidence: float = DEFAULT_MIN_CONFIDENCE,
     key: str | None = None,
     lang: str = "en",
+    ner: bool = False,
 ) -> list[dict[str, str]]:
     """The same table with every finding masked. Pseudonyms are consistent across cells and,
     with the same ``key``, across files: a CPF gets the same fake wherever it appears."""
@@ -107,7 +112,7 @@ def redact_table(
         for column, raw in row.items():
             value = raw or ""
             pieces, last = [], 0
-            for f in scan_cell(column, value, kinds, min_confidence):
+            for f in scan_cell(column, value, kinds, min_confidence, ner=ner):
                 pieces.append(value[last : f.start])
                 pieces.append(mask_value(f, style, labels, secret))
                 last = f.end
